@@ -1,0 +1,24 @@
+# CC0 1.0 Universal (Public Domain) Commercial-Safe Hit SFX
+
+All audio files in `assets/audio/sfx/cc0_hits/` are licensed under **CC0 1.0 Universal (Public Domain Dedication)** — free for commercial use, modification, and distribution without restriction or attribution requirement.
+
+## Sources
+1. **50 RPG Sound Effects** by Kenney (Kenney.nl)
+   - URL: https://opengameart.org/content/50-rpg-sound-effects
+   - License: CC0 1.0 Universal
+   - Files: `flesh/knifeSlice.ogg`, `flesh/knifeSlice2.ogg`, `flesh/dropLeather.ogg`
+
+2. **RPG Sound Pack** by artisticdude
+   - URL: https://opengameart.org/content/rpg-sound-pack
+   - License: CC0 1.0 Universal
+   - Files: `flesh/cloth_heavy.wav`, `metal/chainmail1.wav`, `metal/chainmail2.wav`
+
+3. **Fleshy Bone Break/Snap SFX**
+   - URL: https://opengameart.org/content/fleshy-bone-breaksnap-sfx
+   - License: CC0 1.0 Universal
+   - Files: `deadly/wet_break_1.wav` through `deadly/wet_break_10.wav`
+
+4. **20 Sword Sound Effects (Attacks and Clashes)** by StarNinjas
+   - URL: https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes
+   - License: CC0 1.0 Universal
+   - Files: `clash/sword_clash_1.ogg` through `clash/sword_clash_10.ogg`
