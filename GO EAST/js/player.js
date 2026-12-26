@@ -480,7 +480,8 @@ class Player{
         this.triggerHitFlinch();
     }
 
-    // Dynamic silhouette wound staining, hit flash, and critical breathing pulse
+    // 4-Stage diegetic injury visuals:
+    // Stage 1 Healthy (70-100%) | Stage 2 Wounded (40-69%) | Stage 3 Critical (18-39%) | Stage 4 Dying (1-17%)
     updateInjuryVisuals(time) {
         const layers = [this.body, ...EQUIP_LAYER_ORDER.map(s => this.partSprites[s])];
         if (this.isDead) {
@@ -488,32 +489,52 @@ class Player{
                 if (!sp) return;
                 sp.clearTint();
                 sp.setScale(1, 1);
+                sp.setRotation(0);
             });
             return;
         }
 
         const hpRatio = Phaser.Math.Clamp(this.health / Math.max(1, this.maxHealth), 0, 1);
 
-        // 1. Hit flash or progressive silhouette crimson staining (< 70% HP)
+        // 1. Hit flash or 4-stage silhouette crimson staining
         if (time < this.hitFlashUntil) {
             layers.forEach(sp => sp?.setTint(0xff6b6b));
         } else if (hpRatio < 0.70) {
             const severity = Phaser.Math.Clamp((0.70 - hpRatio) / 0.70, 0, 1);
-            const r = Math.round(255 - severity * 38);
-            const gb = Math.round(255 - severity * 135);
+            const dyingBoost = hpRatio < 0.18 ? 0.16 : 0;
+            const total = Math.min(1, severity + dyingBoost);
+            const r = Math.round(255 - total * 48);
+            const gb = Math.round(255 - total * 165);
             const tint = (r << 16) | (gb << 8) | gb;
             layers.forEach(sp => sp?.setTint(tint));
         } else {
             layers.forEach(sp => sp?.clearTint());
         }
 
-        // 2. Subtle heavy breathing / wounded pulse when critical (< 35% HP)
-        if (hpRatio < 0.35) {
-            const intensity = (0.35 - hpRatio) / 0.35;
-            const breath = 1 + (0.018 + intensity * 0.016) * (0.5 + 0.5 * Math.sin(time * 0.0085));
-            layers.forEach(sp => sp?.setScale(1, breath));
+        // 2. Stage 3 Critical: heavy breathing | Stage 4 Dying: ragged faster breathing + organic wounded sway/tremor
+        if (hpRatio < 0.18) {
+            const dyingInt = (0.18 - hpRatio) / 0.18;
+            const breath = 1 + (0.030 + dyingInt * 0.018) * (0.5 + 0.5 * Math.sin(time * 0.0125));
+            const sway = Math.sin(time * 0.0052) * (0.042 + dyingInt * 0.022) + Math.sin(time * 0.031) * 0.010;
+            layers.forEach(sp => {
+                if (!sp) return;
+                sp.setScale(1, breath);
+                sp.setRotation(sway);
+            });
+        } else if (hpRatio < 0.40) {
+            const critInt = (0.40 - hpRatio) / 0.22;
+            const breath = 1 + (0.016 + critInt * 0.014) * (0.5 + 0.5 * Math.sin(time * 0.0085));
+            layers.forEach(sp => {
+                if (!sp) return;
+                sp.setScale(1, breath);
+                sp.setRotation(0);
+            });
         } else {
-            layers.forEach(sp => sp?.setScale(1, 1));
+            layers.forEach(sp => {
+                if (!sp) return;
+                sp.setScale(1, 1);
+                sp.setRotation(0);
+            });
         }
     }
 

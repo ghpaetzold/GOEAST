@@ -693,13 +693,6 @@ class Main extends Phaser.Scene
         hud.innerHTML = `
             <div class="hud-bars">
                 <div class="hud-bar-row">
-                    <span class="hud-bar-label">HP</span>
-                    <div class="hud-bar-track">
-                        <div id="hud-hp-fill" class="hud-bar-fill hud-hp-fill" style="width:100%"></div>
-                        <span id="hud-hp-text" class="hud-bar-text">100 / 100</span>
-                    </div>
-                </div>
-                <div class="hud-bar-row">
                     <span class="hud-bar-label">POISE</span>
                     <div class="hud-bar-track">
                         <div id="hud-poise-fill" class="hud-bar-fill hud-poise-fill" style="width:100%"></div>
@@ -714,8 +707,6 @@ class Main extends Phaser.Scene
             <div class="hud-controls-hint">LMB Attack &middot; RMB Defend / Timed Parry &middot; E Loot &middot; Tab Bag &middot; H Hitboxes</div>
         `;
         document.body.appendChild(hud);
-        this.hudHpFill = document.getElementById('hud-hp-fill');
-        this.hudHpText = document.getElementById('hud-hp-text');
         this.hudPoiseFill = document.getElementById('hud-poise-fill');
         this.hudPoiseText = document.getElementById('hud-poise-text');
         this.hudLoadout = document.getElementById('hud-loadout');
@@ -723,17 +714,15 @@ class Main extends Phaser.Scene
     }
 
     updateCombatHUD(time) {
-        if (!this.player || !this.hudHpFill) return;
-        const hpPct = Phaser.Math.Clamp((this.player.health / Math.max(1, this.player.maxHealth)) * 100, 0, 100);
+        if (!this.player || !this.hudPoiseFill) return;
         const poisePct = Phaser.Math.Clamp((this.player.poise / Math.max(1, this.player.maxPoise)) * 100, 0, 100);
         const broken = time < this.player.guardBrokenUntil;
 
-        this.hudHpFill.style.width = hpPct + '%';
-        this.hudHpText.textContent = this.player.isDead ? 'DEAD (Press R to Respawn)' : `${Math.ceil(this.player.health)} / ${this.player.maxHealth}`;
-
-        this.hudPoiseFill.style.width = poisePct + '%';
-        this.hudPoiseFill.classList.toggle('broken', broken);
-        this.hudPoiseText.textContent = broken ? 'GUARD BROKEN!' : `${Math.round(this.player.poise)} / ${this.player.maxPoise}`;
+        this.hudPoiseFill.style.width = (this.player.isDead ? 0 : poisePct) + '%';
+        this.hudPoiseFill.classList.toggle('broken', broken || this.player.isDead);
+        this.hudPoiseText.textContent = this.player.isDead
+            ? 'DEAD — Press R to Respawn'
+            : (broken ? 'GUARD BROKEN!' : `${Math.round(this.player.poise)} / ${this.player.maxPoise}`);
 
         const wName = this.player.weaponName ? this.player.weaponName.replace(/_/g, ' ') : 'DISARMED';
         const sName = this.player.shieldName ? ` + ${this.player.shieldName.replace(/_/g, ' ')}` : '';
@@ -1203,7 +1192,7 @@ class Main extends Phaser.Scene
                     : (data.aggression === 'aggressive' ? '#fdba74' : '#bef264'));
                 const styleTag = data.style.charAt(0).toUpperCase() + data.style.slice(1);
                 const prefix = data.isBoss ? '★ BOSS: ' : '';
-                const nameTag = this.add.text(data.x, data.y - 78, `${prefix}${data.name} [${styleTag}]`, {
+                const nameTag = this.add.text(data.x, data.y - 68, `${prefix}${data.name} [${styleTag}]`, {
                     fontSize: data.isBoss ? '12px' : '11px',
                     fontFamily: 'monospace',
                     fontStyle: data.isBoss ? 'bold' : 'normal',
@@ -1211,10 +1200,6 @@ class Main extends Phaser.Scene
                     backgroundColor: '#00000099',
                     padding: { x: 4, y: 1 }
                 }).setOrigin(0.5, 0.5).setDepth(10001);
-
-                const barW = data.isBoss ? 60 : 40;
-                const hpBg = this.add.rectangle(data.x, data.y - 63, barW + 2, 5, 0x111827, 0.85).setDepth(10000);
-                const hpFill = this.add.rectangle(data.x - barW / 2, data.y - 63, barW, 3, data.isBoss ? 0xd946ef : 0xef4444, 0.95).setOrigin(0, 0.5).setDepth(10001);
 
                 // Match Player/Bot physical walking collider so player collides solidly with alive monsters
                 const walkingCollider = this.matter.add.image(data.x, data.y, 'follower', {
@@ -1235,8 +1220,6 @@ class Main extends Phaser.Scene
                     sprite,
                     walkingCollider,
                     nameTag,
-                    hpBg,
-                    hpFill,
                     lastAnim: ''
                 };
                 this.monsters[id] = mob;
@@ -1265,12 +1248,6 @@ class Main extends Phaser.Scene
             }
 
             mob.nameTag.setVisible(!mob.isDead);
-            mob.hpBg.setVisible(!mob.isDead);
-            mob.hpFill.setVisible(!mob.isDead);
-
-            const barW = mob.isBoss ? 60 : 40;
-            const ratio = Phaser.Math.Clamp(mob.health / Math.max(1, mob.maxHealth), 0, 1);
-            mob.hpFill.setSize(Math.max(0, barW * ratio), 3);
 
             const animKey = mob.spriteKey + mob.action + mob.mouseDir;
             if (this.anims.exists(animKey)) {
@@ -1328,10 +1305,7 @@ class Main extends Phaser.Scene
             if (mob.walkingCollider && mob.walkingCollider.body) {
                 mob.walkingCollider.setPosition(mob.x, mob.y);
             }
-            const barW = mob.isBoss ? 60 : 40;
-            mob.nameTag.setPosition(mob.x, mob.y - 78);
-            mob.hpBg.setPosition(mob.x, mob.y - 63).setVisible(!mob.isDead && this.showHitboxes);
-            mob.hpFill.setPosition(mob.x - barW / 2, mob.y - 63).setVisible(!mob.isDead && this.showHitboxes);
+            mob.nameTag.setPosition(mob.x, mob.y - 68);
         });
     }
 
@@ -1809,12 +1783,12 @@ class Main extends Phaser.Scene
         });
     }
 
-    playHeartbeatSfx(intensity) {
+    playHeartbeatSfx(intensity, isDying = false) {
         try {
             const ctx = this.sound && this.sound.context;
             if (!ctx || ctx.state !== 'running') return;
             const now = ctx.currentTime;
-            const vol = 0.06 + intensity * 0.14;
+            const vol = isDying ? (0.16 + intensity * 0.14) : (0.06 + intensity * 0.11);
             const beat = (delay, startHz, endHz, gainMult) => {
                 const osc = ctx.createOscillator();
                 const gain = ctx.createGain();
@@ -1822,15 +1796,45 @@ class Main extends Phaser.Scene
                 osc.frequency.setValueAtTime(startHz, now + delay);
                 osc.frequency.exponentialRampToValueAtTime(endHz, now + delay + 0.11);
                 gain.gain.setValueAtTime(0.0001, now + delay);
-                gain.gain.linearRampToValueAtTime(vol * gainMult, now + delay + 0.025);
+                gain.gain.linearRampToValueAtTime(vol * gainMult, now + delay + 0.022);
                 gain.gain.exponentialRampToValueAtTime(0.0001, now + delay + 0.16);
                 osc.connect(gain);
                 gain.connect(ctx.destination);
                 osc.start(now + delay);
                 osc.stop(now + delay + 0.17);
             };
-            beat(0, 58, 34, 1.0);
-            beat(0.18, 48, 28, 0.65);
+            beat(0, isDying ? 64 : 58, 34, 1.0);
+            beat(isDying ? 0.145 : 0.18, isDying ? 52 : 48, 28, 0.7);
+        } catch (_) {}
+    }
+
+    playDyingGaspSfx() {
+        try {
+            const ctx = this.sound && this.sound.context;
+            if (!ctx || ctx.state !== 'running') return;
+            const now = ctx.currentTime;
+            const dur = 0.42;
+            const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
+            const data = buf.getChannelData(0);
+            for (let i = 0; i < data.length; i++) {
+                data[i] = (Math.random() * 2 - 1) * Math.sin((i / data.length) * Math.PI);
+            }
+            const src = ctx.createBufferSource();
+            src.buffer = buf;
+            const filter = ctx.createBiquadFilter();
+            filter.type = 'bandpass';
+            filter.frequency.setValueAtTime(620, now);
+            filter.frequency.exponentialRampToValueAtTime(290, now + dur);
+            filter.Q.value = 2.4;
+            const gain = ctx.createGain();
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.linearRampToValueAtTime(0.22, now + 0.08);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+            src.connect(filter);
+            filter.connect(gain);
+            gain.connect(ctx.destination);
+            src.start(now);
+            src.stop(now + dur);
         } catch (_) {}
     }
 
@@ -1870,32 +1874,49 @@ class Main extends Phaser.Scene
             }
         }
 
-        // 3. Helper for bleeding trails & falling drips on any injured actor
+        // 3. Helper for 4-stage bleeding trails, falling drips & Stage 4 standing blood pools
         const tickActorBleed = (actor, x, y, hp, maxHp, isDead, material) => {
             if (isDead) return;
             const hpRatio = Phaser.Math.Clamp(hp / Math.max(1, maxHp), 0, 1);
-            if (hpRatio >= 0.65) return;
+            if (hpRatio >= 0.70) return;
 
-            const severity = (0.65 - hpRatio) / 0.65;
-            const dripInterval = 1150 - severity * 820; // ~1.15s at 60% -> ~0.33s at critical
+            const isDying = hpRatio < 0.18;
+            const isCritical = hpRatio < 0.40;
+
+            // Drip cadence escalates across Stage 2 (Wounded) -> Stage 3 (Critical) -> Stage 4 (Dying)
+            let dripInterval;
+            if (isDying) {
+                dripInterval = 185 + (hpRatio / 0.18) * 110; // rapid ~4-5 drips/sec
+            } else if (isCritical) {
+                dripInterval = 420 + ((hpRatio - 0.18) / 0.22) * 320;
+            } else {
+                dripInterval = 950 + ((hpRatio - 0.40) / 0.30) * 450;
+            }
             if (!actor._nextDripAt || time >= actor._nextDripAt) {
                 this.spawnBodyDrip(x, y, material);
-                actor._nextDripAt = time + dripInterval * (0.7 + Math.random() * 0.6);
+                actor._nextDripAt = time + dripInterval * (0.72 + Math.random() * 0.55);
             }
 
-            // Leave ground blood trail behind moving wounded fighters (tracks fleeing players!)
+            // Moving ground trail (denser as HP drops)
             const distMoved = actor._lastBleedX !== undefined ? Math.hypot(x - actor._lastBleedX, y - actor._lastBleedY) : 999;
-            const stepThreshold = hpRatio < 0.32 ? 20 : 42;
+            const stepThreshold = isDying ? 12 : (isCritical ? 22 : 42);
             if (distMoved >= stepThreshold) {
                 const dropTex = material === 'bone' ? 'decal_bone_chips' : (material === 'ichor' ? 'decal_ichor_splat' : 'decal_blood_drop');
-                const sc = material === 'blood' ? (hpRatio < 0.32 ? 0.85 : 0.6) : 0.42;
-                this.addGroundDecal(x + (Math.random() - 0.5) * 10, y + (Math.random() - 0.5) * 5, dropTex, sc, 0.78, 28000);
+                const sc = material === 'blood' ? (isDying ? 1.0 : (isCritical ? 0.8 : 0.58)) : (isDying ? 0.58 : 0.42);
+                this.addGroundDecal(x + (Math.random() - 0.5) * 12, y + (Math.random() - 0.5) * 6, dropTex, sc, 0.82, 30000);
                 actor._lastBleedX = x;
                 actor._lastBleedY = y;
             }
+
+            // Stage 4 (Dying): actively pools blood/ichor/bone chips under their feet even while standing still!
+            if (isDying && (!actor._nextPoolAt || time >= actor._nextPoolAt)) {
+                const poolTex = material === 'bone' ? 'decal_bone_chips' : (material === 'ichor' ? 'decal_ichor_splat' : 'decal_blood_splat');
+                this.addGroundDecal(x + (Math.random() - 0.5) * 14, y + (Math.random() - 0.5) * 6, poolTex, 0.72, 0.76, 36000);
+                actor._nextPoolAt = time + 1150 + Math.random() * 450;
+            }
         };
 
-        // 4. Local player & remote players/bots: silhouette staining, breathing pulse, drips & trails
+        // 4. Local player & remote players/bots: 4-stage silhouette staining, sway, drips & trails
         if (this.player) {
             this.player.updateInjuryVisuals(time);
             tickActorBleed(this.player, this.player.getX(), this.player.getY(), this.player.health, this.player.maxHealth, this.player.isDead, 'blood');
@@ -1906,7 +1927,7 @@ class Main extends Phaser.Scene
             tickActorBleed(enemy, enemy.getX(), enemy.getY(), enemy.health, enemy.maxHealth, enemy.isDead, 'blood');
         });
 
-        // 5. All 25 monsters: progressive wound tinting, critical breathing & creature-aware drips/trails
+        // 5. All 25 monsters: 4-stage organic staining, breathing, Stage 4 wounded sway & creature-aware drips/pooling
         Object.values(this.monsters).forEach(mob => {
             if (!mob || !mob.sprite) return;
             const material = this.getInjuryMaterial(mob.spriteKey);
@@ -1914,80 +1935,126 @@ class Main extends Phaser.Scene
             if (mob.isDead) {
                 mob.sprite.clearTint();
                 mob.sprite.setScale(baseScale, baseScale);
+                mob.sprite.setRotation(0);
                 return;
             }
             const hpRatio = Phaser.Math.Clamp(mob.health / Math.max(1, mob.maxHealth), 0, 1);
             if (time >= (mob.hitFlashUntil || 0)) {
                 if (hpRatio < 0.70) {
-                    const sev = (0.70 - hpRatio) / 0.70;
+                    const sev = Math.min(1, ((0.70 - hpRatio) / 0.70) + (hpRatio < 0.18 ? 0.16 : 0));
                     if (material === 'bone') {
-                        const c = Math.round(255 - sev * 75);
-                        mob.sprite.setTint((c << 16) | (Math.round(c * 0.96) << 8) | Math.round(c * 0.88));
+                        const c = Math.round(255 - sev * 95);
+                        mob.sprite.setTint((c << 16) | (Math.round(c * 0.95) << 8) | Math.round(c * 0.85));
                     } else if (material === 'ichor') {
-                        const r = Math.round(255 - sev * 110);
-                        const g = Math.round(255 - sev * 55);
-                        const b = Math.round(255 - sev * 135);
+                        const r = Math.round(255 - sev * 130);
+                        const g = Math.round(255 - sev * 65);
+                        const b = Math.round(255 - sev * 155);
                         mob.sprite.setTint((r << 16) | (g << 8) | b);
                     } else {
-                        const r = Math.round(255 - sev * 35);
-                        const gb = Math.round(255 - sev * 130);
+                        const r = Math.round(255 - sev * 48);
+                        const gb = Math.round(255 - sev * 160);
                         mob.sprite.setTint((r << 16) | (gb << 8) | gb);
                     }
                 } else {
                     mob.sprite.clearTint();
                 }
             }
-            if (hpRatio < 0.35) {
-                const intensity = (0.35 - hpRatio) / 0.35;
-                const breath = baseScale * (1 + (0.018 + intensity * 0.016) * (0.5 + 0.5 * Math.sin(time * 0.0085)));
+            if (hpRatio < 0.18) {
+                const dyingInt = (0.18 - hpRatio) / 0.18;
+                const breath = baseScale * (1 + (0.030 + dyingInt * 0.018) * (0.5 + 0.5 * Math.sin(time * 0.0125)));
+                const sway = Math.sin(time * 0.0052) * (0.042 + dyingInt * 0.022) + Math.sin(time * 0.031) * 0.010;
                 mob.sprite.setScale(baseScale, breath);
+                mob.sprite.setRotation(sway);
+            } else if (hpRatio < 0.40) {
+                const critInt = (0.40 - hpRatio) / 0.22;
+                const breath = baseScale * (1 + (0.016 + critInt * 0.014) * (0.5 + 0.5 * Math.sin(time * 0.0085)));
+                mob.sprite.setScale(baseScale, breath);
+                mob.sprite.setRotation(0);
             } else {
                 mob.sprite.setScale(baseScale, baseScale);
+                mob.sprite.setRotation(0);
             }
             tickActorBleed(mob, mob.x, mob.y, mob.health, mob.maxHealth, mob.isDead, material);
         });
 
-        // 6. Local Player Screen-Space Feedback (Crimson Vignette + Desaturation + Heartbeat)
+        // 6. Local Player 4-Stage Screen-Space Feedback (Vignette + Tunnel Vision + Desaturation + Heartbeat + Camera Zoom)
         if (this.player && this.injuryVignetteEl) {
             this.injuryHitFlash = Math.max(0, (this.injuryHitFlash || 0) - delta * 0.0014);
             const canvas = this.game && this.game.canvas;
+            const cam = this.cameras && this.cameras.main;
+            let targetZoom = 1.0;
 
             if (this.player.isDead) {
-                this.injuryVignetteEl.style.opacity = '0.46';
-                if (canvas) canvas.style.filter = 'saturate(0.42)';
+                this.wasDyingStage = false;
+                this.injuryVignetteEl.classList.add('dying');
+                this.injuryVignetteEl.style.opacity = '0.52';
+                if (canvas) canvas.style.filter = 'saturate(0.32)';
             } else {
                 const hpRatio = Phaser.Math.Clamp(this.player.health / Math.max(1, this.player.maxHealth), 0, 1);
+                const isDying = hpRatio < 0.18;
+                const isCritical = hpRatio < 0.40;
                 let baseAlpha = 0;
                 let pulse = 0;
 
-                if (hpRatio < 0.65) {
-                    const woundSev = (0.65 - hpRatio) / 0.65;
-                    baseAlpha = woundSev * 0.38;
+                if (isDying && !this.wasDyingStage) {
+                    this.playDyingGaspSfx();
                 }
-                if (hpRatio < 0.35) {
-                    const critIntensity = (0.35 - hpRatio) / 0.35;
-                    const beatMs = 920 - critIntensity * 300; // 65 BPM -> 96 BPM as HP drops
+                this.wasDyingStage = isDying;
+                this.injuryVignetteEl.classList.toggle('dying', isDying);
+
+                if (isDying) {
+                    // Stage 4: Dying / Near-Death (tunnel vision, frantic 105-125 BPM heartbeat, near-grayscale, subtle zoom-in)
+                    const dyingInt = (0.18 - hpRatio) / 0.18;
+                    baseAlpha = 0.44 + dyingInt * 0.22;
+                    const beatMs = 570 - dyingInt * 95; // ~105 BPM -> ~126 BPM
                     const phase = ((time - this.lastHeartbeatTime) % beatMs) / beatMs;
                     if (time - this.lastHeartbeatTime >= beatMs) {
                         this.lastHeartbeatTime = time;
-                        this.playHeartbeatSfx(critIntensity);
+                        this.playHeartbeatSfx(dyingInt, true);
                     }
-                    // Realistic double-peak lub-dub envelope
+                    const lub = Math.exp(-Math.pow((phase - 0.08) / 0.06, 2));
+                    const dub = 0.7 * Math.exp(-Math.pow((phase - 0.25) / 0.07, 2));
+                    pulse = (lub + dub) * (0.20 + dyingInt * 0.18);
+                    targetZoom = 1.032 + dyingInt * 0.020; // smooth 1.032x -> 1.052x tunnel-vision creep
+                } else if (isCritical) {
+                    // Stage 3: Critical (pulsing crimson vignette, moderate 65-85 BPM heartbeat, mild desaturation)
+                    const critInt = (0.40 - hpRatio) / 0.22;
+                    baseAlpha = 0.20 + critInt * 0.20;
+                    const beatMs = 920 - critInt * 210; // ~65 BPM -> ~85 BPM
+                    const phase = ((time - this.lastHeartbeatTime) % beatMs) / beatMs;
+                    if (time - this.lastHeartbeatTime >= beatMs) {
+                        this.lastHeartbeatTime = time;
+                        this.playHeartbeatSfx(critInt, false);
+                    }
                     const lub = Math.exp(-Math.pow((phase - 0.08) / 0.06, 2));
                     const dub = 0.6 * Math.exp(-Math.pow((phase - 0.26) / 0.07, 2));
-                    pulse = (lub + dub) * (0.14 + critIntensity * 0.24);
+                    pulse = (lub + dub) * (0.12 + critInt * 0.14);
+                } else if (hpRatio < 0.70) {
+                    // Stage 2: Wounded (subtle dark-red corners)
+                    const woundSev = (0.70 - hpRatio) / 0.30;
+                    baseAlpha = woundSev * 0.20;
                 }
 
-                const totalAlpha = Phaser.Math.Clamp(baseAlpha + pulse + this.injuryHitFlash, 0, 0.88);
+                const totalAlpha = Phaser.Math.Clamp(baseAlpha + pulse + this.injuryHitFlash, 0, 0.92);
                 this.injuryVignetteEl.style.opacity = totalAlpha.toFixed(3);
 
                 if (canvas) {
-                    if (hpRatio < 0.32) {
-                        const desat = 0.56 + (hpRatio / 0.32) * 0.44;
+                    if (isDying) {
+                        const desat = 0.28 + (hpRatio / 0.18) * 0.30; // 0.28 -> 0.58 near-grayscale
+                        canvas.style.filter = `saturate(${desat.toFixed(2)})`;
+                    } else if (isCritical) {
+                        const desat = 0.62 + ((hpRatio - 0.18) / 0.22) * 0.38; // 0.62 -> 1.0 mild wash
                         canvas.style.filter = `saturate(${desat.toFixed(2)})`;
                     } else if (canvas.style.filter) {
                         canvas.style.filter = '';
                     }
+                }
+            }
+
+            if (cam) {
+                const nextZoom = Phaser.Math.Linear(cam.zoom, targetZoom, 0.045);
+                if (Math.abs(nextZoom - cam.zoom) > 0.0002) {
+                    cam.setZoom(nextZoom);
                 }
             }
         }
@@ -2259,8 +2326,6 @@ class Main extends Phaser.Scene
         this.input.keyboard.on('keydown-H', () => {
             this.showHitboxes = !this.showHitboxes;
             if (!this.showHitboxes) this.hitboxGraphics.clear();
-            const hpRow = this.hudHpFill?.closest('.hud-bar-row');
-            if (hpRow) hpRow.style.display = this.showHitboxes ? '' : 'none';
         });
         this.input.keyboard.on('keydown-R', () => {
             if (this.player && this.player.isDead) {

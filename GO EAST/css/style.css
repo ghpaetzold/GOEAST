@@ -20,7 +20,18 @@ body {
         rgba(105, 8, 14, 0.48) 76%,
         rgba(48, 0, 4, 0.92) 100%
     );
+    transition: background 0.35s ease;
     will-change: opacity;
+}
+
+/* Stage 4 (Dying / Near-Death): tighter claustrophobic tunnel vision */
+#injury-vignette.dying {
+    background: radial-gradient(
+        ellipse at center,
+        rgba(60, 0, 4, 0) 26%,
+        rgba(115, 6, 12, 0.60) 58%,
+        rgba(24, 0, 2, 0.97) 100%
+    );
 }
 
 /* HUD Inventory Toggle Button */
