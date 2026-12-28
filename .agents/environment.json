@@ -1,0 +1,9 @@
+{
+  "install": "cd \"GO EAST\" && ([ -d node_modules ] || npm ci --no-audit --no-fund) && npm ls --depth=0 >/dev/null",
+  "terminals": [
+    {
+      "name": "GO EAST Server",
+      "command": "cd \"GO EAST\" && npm start"
+    }
+  ]
+}
